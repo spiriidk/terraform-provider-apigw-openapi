@@ -84,11 +84,33 @@ func TestRestAPIBody_nullOptions(t *testing.T) {
 	})
 }
 
+// Terraform numbers render as integers, and a null timeout keeps the default.
+func TestRestAPIBody_timeout(t *testing.T) {
+	for timeout, want := range map[string]string{
+		"60000": `{"paths":{"/a":{"get":{"x-amazon-apigateway-integration":{"type":"HTTP_PROXY","httpMethod":"get","uri":"http://h/a","timeoutInMillis":60000}}}}}`,
+		"null":  `{"paths":{"/a":{"get":{"x-amazon-apigateway-integration":{"type":"HTTP_PROXY","httpMethod":"get","uri":"http://h/a"}}}}}`,
+	} {
+		t.Run(timeout, func(t *testing.T) {
+			run(t, resource.TestStep{
+				Config: `output "body" {
+  value = provider::apigw-openapi::rest_api_body("paths: {/a: {get: {}}}", {
+    integration = { base_uri = "http://h", timeout_in_millis = ` + timeout + ` }
+  })
+}`,
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownOutputValue("body", knownvalue.StringExact(want)),
+				},
+			})
+		})
+	}
+}
+
 func TestRestAPIBody_errors(t *testing.T) {
 	for name, tc := range map[string]struct{ config, err string }{
 		"unknown attribute": {`{ integration = { base_url = "x" } }`, `integration: unsupported attribute\(s\) base_url`},
 		"missing base_uri":  {`{ integration = {} }`, `integration.base_uri is required`},
 		"wrong type":        {`{ excluded_paths = "x" }`, `excluded_paths must be a list of strings`},
+		"timeout too low":   {`{ integration = { base_uri = "x", timeout_in_millis = 49 } }`, `integration.timeout_in_millis must be a whole number >= 50`},
 		"render error":      {`{ excluded_paths = ["/nope"] }`, `excluded path /nope is not in the spec`},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -28,7 +28,7 @@ func TestParity(t *testing.T) {
 //	{"name": "...", "spec": "spec.yaml", "options": {...}, "expected": "body.json" | null}
 //
 // with paths relative to the file. "options" uses the function's attribute names;
-// a null "expected" means rendering must fail.
+// a null "expected" means parsing the options or rendering must fail.
 func runCases(t *testing.T, path string) {
 	t.Helper()
 	dir := filepath.Dir(path)
@@ -57,11 +57,11 @@ func runCases(t *testing.T, path string) {
 					t.Fatal(err)
 				}
 			}
+			var got string
 			opts, err := ParseOptions(raw)
-			if err != nil {
-				t.Fatal(err)
+			if err == nil {
+				got, err = Render(string(spec), opts)
 			}
-			got, err := Render(string(spec), opts)
 			if c.Expected == nil {
 				if err == nil {
 					t.Fatalf("want an error, got none")

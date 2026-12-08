@@ -28,7 +28,8 @@ fixed placeholder and `replace()` it in the result.
 5. Adds an `HTTP_PROXY` integration to each `get`, `post`, `put`, `patch`, `delete` and
    `head` operation without an `x-amazon-apigateway-integration`. It maps path
    parameters, `X-Forwarded-Host` if enabled, and `authorizer.request_headers` where the
-   authorizer runs: no `security` of its own, or a requirement naming its scheme.
+   authorizer runs: no `security` of its own, or a requirement naming its scheme. It
+   sets `timeoutInMillis` if the backend has `timeout_in_millis`.
 6. Applies `path_rewrites`, then adds the catch-all 404 if enabled.
 
 ## Signature
@@ -63,6 +64,7 @@ All attributes are optional; unknown attributes are an error.
 | `paths` | list(string) | Path prefixes routed here; `/a` matches `/a` and `/a/b`, not `/ab`. Default: all paths for `integration`, none for `secondary_integration`. |
 | `ignored_paths` | list(string) | Path prefixes excluded, matched the same way. |
 | `preserve_forwarded_host` | bool | Map `X-Forwarded-Host` from `context.domainName`. Default `false`. |
+| `timeout_in_millis` | number | Integration timeout (`timeoutInMillis`), a whole number of at least `50`. Unset keeps the API Gateway default of 29,000 ms. Regional and private APIs can go higher once the account's integration timeout quota is raised; API Gateway rejects values above the quota on deployment. |
 
 `authorizer`:
 

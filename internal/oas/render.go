@@ -253,6 +253,9 @@ func integration(method, path string, op any, integ *Integration, a *Authorizer,
 	if integ.IntegrationTarget != nil && *integ.IntegrationTarget != "" {
 		in.set("integrationTarget", *integ.IntegrationTarget)
 	}
+	if integ.TimeoutInMillis != nil {
+		in.set("timeoutInMillis", *integ.TimeoutInMillis)
+	}
 
 	rp := newObject()
 	if authorized {

@@ -335,6 +335,82 @@
     "expected": "expected/strip/empty-prefix.json"
   },
   {
+    "name": "basic/secondary-timeouts",
+    "spec": "specs/basic.yaml",
+    "options": {
+      "integration": {
+        "base_uri": "http://one.example.com",
+        "connection_id": "vpclink-a",
+        "integration_target": "arn:aws:elasticloadbalancing:eu-west-1:123456789012:loadbalancer/app/internal/vpclink-a",
+        "ignored_paths": [
+          "/v2/things/"
+        ],
+        "preserve_forwarded_host": true,
+        "timeout_in_millis": 60000
+      },
+      "secondary_integration": {
+        "base_uri": "http://two.example.com",
+        "connection_id": "vpclink-b",
+        "integration_target": "arn:aws:elasticloadbalancing:eu-west-1:123456789012:loadbalancer/app/internal/vpclink-b",
+        "paths": [
+          "/v2/charging/"
+        ],
+        "ignored_paths": [
+          "/v2/charging/sessions/internal"
+        ],
+        "preserve_forwarded_host": false,
+        "timeout_in_millis": 45000
+      },
+      "authorizer": {
+        "security_scheme": "TokenAuthorizer",
+        "uri": "arn:aws:apigateway:eu-west-1:lambda:path/2015-03-31/functions/arn:aws:lambda:eu-west-1:123456789012:function:token-authorizer/invocations",
+        "credentials": "arn:aws:iam::123456789012:role/authorizer",
+        "result_ttl_in_seconds": 300,
+        "identity_validation_expression": "^Bearer [-0-9a-zA-Z\\._]*$",
+        "request_headers": [
+          {
+            "name": "x-auth-operator-id",
+            "value": "context.authorizer.operatorId"
+          },
+          {
+            "name": "x-auth-company-id",
+            "value": "context.authorizer.companyId"
+          },
+          {
+            "name": "x-auth-whitelabel",
+            "value": "context.authorizer.whiteLabel"
+          },
+          {
+            "name": "Authorization",
+            "value": "context.authorizer.token"
+          },
+          {
+            "name": "x-auth-organisation_id",
+            "value": "context.authorizer.organisation_id"
+          },
+          {
+            "name": "x-auth-workspace_id",
+            "value": "context.authorizer.workspace_id"
+          },
+          {
+            "name": "x-auth-credential_id",
+            "value": "context.authorizer.credential_id"
+          },
+          {
+            "name": "x-auth-scope",
+            "value": "context.authorizer.scope"
+          }
+        ]
+      },
+      "path_rewrites": {
+        "/v2/alias": "/v2/real/$1/$$/$&/$`",
+        "/v2/charging/sessions": "/sessions"
+      },
+      "catch_all_not_found": true
+    },
+    "expected": "expected/basic/secondary-timeouts.json"
+  },
+  {
     "name": "basic/unknown-excluded-path",
     "spec": "specs/basic.yaml",
     "options": {
@@ -364,6 +440,28 @@
         "/v2/alias": "/x"
       },
       "catch_all_not_found": true
+    },
+    "expected": null
+  },
+  {
+    "name": "basic/timeout-below-minimum",
+    "spec": "specs/basic.yaml",
+    "options": {
+      "integration": {
+        "base_uri": "http://svc.example.com",
+        "timeout_in_millis": 49
+      }
+    },
+    "expected": null
+  },
+  {
+    "name": "basic/timeout-not-whole",
+    "spec": "specs/basic.yaml",
+    "options": {
+      "integration": {
+        "base_uri": "http://svc.example.com",
+        "timeout_in_millis": 29000.5
+      }
     },
     "expected": null
   }

@@ -3,6 +3,7 @@ package oas
 import (
 	"cmp"
 	"fmt"
+	"math"
 	"slices"
 	"sort"
 	"strings"
@@ -27,7 +28,8 @@ type Integration struct {
 	IntegrationTarget     *string  // load balancer ARN, for VPC links v2
 	Paths                 []string // segment-aware prefixes; empty uses the default
 	IgnoredPaths          []string
-	PreserveForwardedHost bool // map X-Forwarded-Host from context.domainName
+	PreserveForwardedHost bool     // map X-Forwarded-Host from context.domainName
+	TimeoutInMillis       *float64 // nil keeps the API Gateway default
 }
 
 // Authorizer is a Lambda token authorizer for operations without their own security.
@@ -163,6 +165,20 @@ func (r *reader) number(k string, def float64) float64 {
 	return def
 }
 
+// wholeNumber returns nil when k is unset. There is no upper bound: the maximum is the
+// AWS account's quota, which API Gateway enforces on deployment.
+func (r *reader) wholeNumber(k string, atLeast float64) *float64 {
+	if r.m[k] == nil {
+		return nil
+	}
+	v := r.number(k, 0)
+	if math.IsInf(v, 0) || math.Trunc(v) != v || v < atLeast {
+		r.fail("%s must be a whole number >= %v", r.name(k), atLeast)
+		return nil
+	}
+	return &v
+}
+
 func (r *reader) strs(k string) []string {
 	if r.m[k] == nil {
 		return nil
@@ -204,7 +220,7 @@ func (r *reader) rewrites(k string) []PathRewrite {
 
 func (r *reader) integration(k string) *Integration {
 	c := r.child(k, "base_uri", "connection_id", "integration_target",
-		"paths", "ignored_paths", "preserve_forwarded_host")
+		"paths", "ignored_paths", "preserve_forwarded_host", "timeout_in_millis")
 	if c == nil {
 		return nil
 	}
@@ -214,6 +230,7 @@ func (r *reader) integration(k string) *Integration {
 		Paths:                 c.strs("paths"),
 		IgnoredPaths:          c.strs("ignored_paths"),
 		PreserveForwardedHost: c.boolean("preserve_forwarded_host"),
+		TimeoutInMillis:       c.wholeNumber("timeout_in_millis", 50),
 	}
 	if s := c.str("base_uri", true); s != nil {
 		i.BaseURI = *s
